@@ -6,10 +6,6 @@ Pipeline (Week 4 exercises, Mining of Massive Datasets ch. 3):
           -> estimated Jaccard = fraction of equal signature entries
           -> LSH banding (b bands x r rows) for candidate pairs
 
-The class is encoded in the file name: no suffix = class 1, "(n)" = class n,
-in CIFAR-10 order.
-
-This module holds the reusable functions; the analysis is in lsh.ipynb.
 """
 import re
 from pathlib import Path
@@ -20,11 +16,11 @@ from PIL import Image
 CLASSES = ["airplane", "automobile", "bird", "cat", "deer",
            "dog", "frog", "horse", "ship", "truck"]
 PRIME = 2**31 - 1                            # modulus of the MinHash hash functions
-FNV_OFFSET = np.uint64(0xCBF29CE484222325)   # 64-bit FNV-1a constants (patch hashing)
-FNV_PRIME = np.uint64(0x100000001B3)
+PATCH_SEED = np.uint64(1)                    # start value of the 64-bit patch hash
+PATCH_MULT = np.uint64(1_000_000_007)        # multiplier of the 64-bit patch hash
 
 
-# ---------------------------------------------------------------- data
+
 
 def class_of(path):
     """Class index 0..9 encoded in a CIFAKE file name."""
@@ -40,7 +36,6 @@ def files_by_class(folder):
     return per_class
 
 
-# ---------------------------------------------------------------- shingles
 
 def fits_exact(q, levels):
     """True if every q x q patch can be coded exactly in int64 (levels**(q*q) < 2**63)."""
@@ -53,7 +48,7 @@ def shingles(path, q, levels):
     If levels**(q*q) fits in int64, each patch gets the exact id
     sum(value * levels**position), i.e. the patch read as a base-`levels` number.
     Otherwise (large patches / many levels) the patch is hashed to a 64-bit id
-    with FNV-1a; collisions are negligible (~n^2 / 2^65 for n distinct patches).
+    by an xor-multiply hash; collisions are negligible (~n^2 / 2^65 for n distinct patches).
     """
     img = np.asarray(Image.open(path).convert("L"), dtype=np.int64)
     img = img * levels // 256                 # quantize to 0 .. levels-1
@@ -66,16 +61,14 @@ def shingles(path, q, levels):
             for dx in range(q):
                 ids += img[dy:dy + h - q + 1, dx:dx + w - q + 1] * levels ** (dy * q + dx)
     else:
-        # uint64 arithmetic wraps mod 2**64, which is what FNV-1a expects
-        ids = np.full(num_patches, FNV_OFFSET, dtype=np.uint64)
+        ids = np.full(num_patches, PATCH_SEED, dtype=np.uint64)
         for dy in range(q):
             for dx in range(q):
                 ids ^= img[dy:dy + h - q + 1, dx:dx + w - q + 1].astype(np.uint64)
-                ids *= FNV_PRIME
+                ids *= PATCH_MULT
     return np.unique(ids)
 
 
-# ---------------------------------------------------------------- MinHash
 
 def hash_params(rng, k):
     """Random (a, b) for k hash functions h_i(s) = (a_i * s + b_i) mod PRIME."""
@@ -130,7 +123,7 @@ def pair_similarities(S, n_r):
     return rr, ff, rf
 
 
-# ---------------------------------------------------------------- LSH
+
 
 def lsh_candidates(sigs, b, r):
     """Candidate pairs (i, j), i < j: rows of `sigs` identical in at least one of
@@ -196,8 +189,6 @@ def neighbour_vote(I, J, labels):
     pred[(n_nb == 0) | (2 * ones == n_nb)] = -1
     return pred
 
-
-# ---------------------------------------------------------------- evaluation
 
 def _level_histograms(pos, neg, k):
     """Normalized histograms of pos/neg over the k+1 similarity levels 0, 1/k, ..., 1."""
