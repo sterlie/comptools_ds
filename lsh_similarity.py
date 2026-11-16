@@ -16,8 +16,6 @@ from PIL import Image
 CLASSES = ["airplane", "automobile", "bird", "cat", "deer",
            "dog", "frog", "horse", "ship", "truck"]
 PRIME = 2**31 - 1                            # modulus of the MinHash hash functions
-PATCH_SEED = np.uint64(1)                    # start value of the 64-bit patch hash
-PATCH_MULT = np.uint64(1_000_000_007)        # multiplier of the 64-bit patch hash
 
 
 
@@ -37,35 +35,20 @@ def files_by_class(folder):
 
 
 
-def fits_exact(q, levels):
-    """True if every q x q patch can be coded exactly in int64 (levels**(q*q) < 2**63)."""
-    return levels ** (q * q) < 2**63
-
-
 def shingles(path, q, levels):
     """Set of distinct q x q patches of the quantized grayscale image, as integer ids.
 
-    If levels**(q*q) fits in int64, each patch gets the exact id
-    sum(value * levels**position), i.e. the patch read as a base-`levels` number.
-    Otherwise (large patches / many levels) the patch is hashed to a 64-bit id
-    by an xor-multiply hash; collisions are negligible (~n^2 / 2^65 for n distinct patches).
+    Each patch gets the exact id sum(value * levels**position), i.e. the patch
+    read as a base-`levels` number.
     """
     img = np.asarray(Image.open(path).convert("L"), dtype=np.int64)
     img = img * levels // 256                 # quantize to 0 .. levels-1
     h, w = img.shape
-    num_patches = (h - q + 1, w - q + 1)
 
-    if fits_exact(q, levels):
-        ids = np.zeros(num_patches, dtype=np.int64)
-        for dy in range(q):
-            for dx in range(q):
-                ids += img[dy:dy + h - q + 1, dx:dx + w - q + 1] * levels ** (dy * q + dx)
-    else:
-        ids = np.full(num_patches, PATCH_SEED, dtype=np.uint64)
-        for dy in range(q):
-            for dx in range(q):
-                ids ^= img[dy:dy + h - q + 1, dx:dx + w - q + 1].astype(np.uint64)
-                ids *= PATCH_MULT
+    ids = np.zeros((h - q + 1, w - q + 1), dtype=np.int64)
+    for dy in range(q):
+        for dx in range(q):
+            ids += img[dy:dy + h - q + 1, dx:dx + w - q + 1] * levels ** (dy * q + dx)
     return np.unique(ids)
 
 
