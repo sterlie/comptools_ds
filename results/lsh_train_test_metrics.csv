@@ -1,0 +1,2 @@
+method,t,use_class,n_train,accuracy,balanced_accuracy,precision,recall,F1,ROC_AUC,coverage
+LSH neighbour vote,0.6,False,20000,0.7113,0.7113,0.7524492234169654,0.6298,0.6856831790963528,0.770527945,0.99445
