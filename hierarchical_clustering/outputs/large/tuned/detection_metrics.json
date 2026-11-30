@@ -1,0 +1,33 @@
+{
+  "representation": "resnet",
+  "linkage": "ward",
+  "clusters": 64,
+  "mean_validation_auc": 0.8158257189381399,
+  "fold_auc_std": 0.0027452396356017544,
+  "fold_1_auc": 0.8119435518836826,
+  "fold_2_auc": 0.8177998963663613,
+  "fold_3_auc": 0.8177337085643759,
+  "training_sample_count": 20000,
+  "test_count": 20000,
+  "fake_threshold": 0.5,
+  "accuracy": 0.73945,
+  "balanced_accuracy": 0.7394499999999999,
+  "fake_precision": 0.7383773021403683,
+  "fake_recall": 0.7417,
+  "fake_f1": 0.7400349214267897,
+  "roc_auc": 0.81753239,
+  "confusion_matrix_labels": [
+    "REAL",
+    "FAKE"
+  ],
+  "confusion_matrix": [
+    [
+      7372,
+      2628
+    ],
+    [
+      2583,
+      7417
+    ]
+  ]
+}
