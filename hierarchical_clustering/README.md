@@ -1,7 +1,7 @@
 # Hierarchical clustering on CIFAKE
 
 The [notebook](hierarchical_clustering.ipynb) compares an initial and a tuned hierarchical clustering detector using frozen ResNet-18 features.
-Both runs use the same 20,000 training images, balanced between REAL and FAKE, and the separate 20,000-image test set.
+Both runs use the same 20,000 training images, balanced between REAL and FAKE, and the same 4,000-image sample from the separate official test split, selected using seed 42.
 
 ## Run
 
@@ -13,7 +13,7 @@ python -m pip install -r requirements.txt
 
 All implementation code is included in the notebook.
 
-- Default settings reuse saved features and results, then recreate tables and plots.
+- Default behavior is to reuse saved features, clusters and predictions.
 - Set `REFIT = True` to repeat validation and clustering using saved features.
 - Set `REEXTRACT = True` to also regenerate image features.
 
@@ -30,15 +30,13 @@ hierarchical_clustering/outputs/large/initial/
 hierarchical_clustering/outputs/large/tuned/
 ```
 
-The result folders contain predictions, training cluster assignments, merge trees and metrics. The tuned folder also contains validation scores and the selected configuration. Figures are saved to `hierarchical_clustering/outputs/large/report_figures/`.
-
-Fresh feature extraction requires the images and pretrained ResNet-18 weights, which the notebook downloads if needed. If Kaggle requires sign-in, download and unzip the dataset manually into `data/cifake/`, preserving `train/REAL`, `train/FAKE`, `test/REAL` and `test/FAKE`.
-
 ## Results
 
 Three-fold training validation selects linkage and cluster count by mean ROC-AUC. Labels are used for selection and cluster scoring, but not for constructing the merge tree.
 
-| Configuration            | Clusters | Test accuracy | FAKE F1 | Test ROC-AUC |
-| ------------------------ | -------: | ------------: | ------: | -----------: |
-| Initial: average, cosine |        8 |        51.72% |  64.29% |        0.541 |
-| Tuned: Ward, Euclidean   |       64 |        73.95% |  74.00% |        0.818 |
+| Configuration            | Clusters | Test Balanced Accuracy | FAKE F1 | Test ROC-AUC |
+| ------------------------ | -------: | ---------------------: | ------: | -----------: |
+| Initial: average, cosine |        8 |                 52.00% |  64.42% |        0.539 |
+| Tuned: Ward, Euclidean   |       64 |                 75.25% |  75.14% |        0.820 |
+
+Supplementary cluster ARI/NMI compare assigned test cluster IDs with REAL/FAKE labels before binary prediction mapping. Initial: ARI 0.0035, NMI 0.0133; tuned: ARI 0.0118, NMI 0.0772. These measure cluster-label agreement rather than detection accuracy. NMI is not adjusted for chance, so avoid ranking methods with different cluster counts using NMI alone. Test images are assigned to fitted training clusters; they are not clustered independently.

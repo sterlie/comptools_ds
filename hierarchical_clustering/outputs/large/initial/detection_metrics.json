@@ -3,26 +3,31 @@
   "linkage": "average",
   "clusters": 8,
   "training_sample_count": 20000,
-  "test_count": 20000,
+  "test_count": 4000,
+  "seed": 42,
+  "test_per_label": 2000,
   "fake_threshold": 0.5,
-  "accuracy": 0.51715,
-  "balanced_accuracy": 0.51715,
-  "fake_precision": 0.5100627823739952,
-  "fake_recall": 0.8693,
-  "fake_f1": 0.6429020448914692,
-  "roc_auc": 0.54096932,
+  "accuracy": 0.52,
+  "cluster_ari": 0.0034700418676732116,
+  "cluster_nmi": 0.013289349812046889,
+  "cluster_metric_target": "test cluster assignments before REAL/FAKE mapping",
+  "balanced_accuracy": 0.52,
+  "fake_precision": 0.5117785630153121,
+  "fake_recall": 0.869,
+  "fake_f1": 0.6441808747220164,
+  "roc_auc": 0.5385325000000001,
   "confusion_matrix_labels": [
     "REAL",
     "FAKE"
   ],
   "confusion_matrix": [
     [
-      1650,
-      8350
+      342,
+      1658
     ],
     [
-      1307,
-      8693
+      262,
+      1738
     ]
   ]
 }
