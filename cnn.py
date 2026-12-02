@@ -129,7 +129,7 @@ def load_model(path=MODEL_PATH):
 # training
 
 def augment(x):
-    """Random horizontal flip + random crop from a 4-px reflect-padded image."""
+    """Apply random horizontal flip to train images."""
     flip = torch.rand(len(x), device=x.device) < 0.5
     x = torch.where(flip.view(-1, 1, 1, 1), x.flip(3), x)
 
@@ -199,92 +199,40 @@ def evaluate(model, data, n_train):
                    recall=recall_score(yt, pred, zero_division=0),
                    F1=f1_score(yt, pred, zero_division=0),
                    ROC_AUC=roc_auc_score(yt, score), coverage=1.0)
-    per_class = (pd.DataFrame(dict(cls=np.array(CLASSES)[ct], y=yt, ok=pred == yt))
-                 .pivot_table(index="cls", columns="y", values="ok")
-                 .rename(columns={0: "acc_REAL", 1: "acc_FAKE"}))
-    per_class["accuracy"] = (per_class.acc_REAL + per_class.acc_FAKE) / 2
-    return metrics, score, per_class.loc[CLASSES]
+    return metrics, score, per_class_table(yt, pred, ct)
+
+
+def per_class_table(y, pred, cls):
+    """Metrics per CIFAR class, with FAKE as the positive class."""
+    df = pd.DataFrame(dict(cls=np.array(CLASSES)[cls], y=y, pred=pred))
+    rows = {}
+    for name, g in df.groupby("cls"):
+        tp = ((g.y == 1) & (g.pred == 1)).sum()
+        fn = ((g.y == 1) & (g.pred == 0)).sum()
+        fp = ((g.y == 0) & (g.pred == 1)).sum()
+        tn = ((g.y == 0) & (g.pred == 0)).sum()
+        fnr, fpr = fn / (fn + tp), fp / (fp + tn)
+        tpr, tnr = tp / (tp + fn), tn / (tn + fp)
+        rows[name] = dict(acc_REAL=1 - fpr, acc_FAKE=tpr,
+                          balanced_accuracy=(tpr + (1 - fpr)) / 2, FNR=fnr, FPR=fpr)
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("cls").loc[CLASSES]
 
 
 # plots
 
-def lsh_accuracy_per_class():
-    f = OUTPUT_PATH / "lsh_test_scores.csv"
-    m = OUTPUT_PATH / "lsh_train_test_metrics.csv"
-    if not f.exists() or not m.exists():
-        return None
-    _, y_te, c_te = load_split(DATA_PATH / "test", LABELS)
-    s = pd.read_csv(f)
-    if len(s) != len(y_te) or not (s.y.values == y_te).all():
-        return None
-    # pred = score > best_cut; best_cut isn't saved, so recover it from the saved accuracy
-    target = pd.read_csv(m).accuracy.iloc[0]
-    cuts = np.unique(s.score)
-    accs = [((s.score > c).astype(int) == s.y).mean() for c in cuts]
-    cut = cuts[int(np.argmin(np.abs(np.array(accs) - target)))]
-    ok = (s.score > cut).astype(int) == s.y
-    df = pd.DataFrame(dict(cls=np.array(CLASSES)[c_te], y=y_te, ok=ok))
-    t = df.pivot_table(index="cls", columns="y", values="ok")
-    return (t[0] + t[1]) / 2
-
-
 def plot_per_class(per_class, lsh_per_class, path):
     import matplotlib.pyplot as plt
-    acc = pd.DataFrame({"CNN": per_class.accuracy})
+    acc = pd.DataFrame({"CNN": per_class.balanced_accuracy})
     if lsh_per_class is not None:
         acc.insert(0, "LSH", lsh_per_class)
     acc = acc.loc[CLASSES]
     ax = acc.plot.bar(figsize=(10, 4))
     ax.axhline(0.5, color="k", linestyle="--", linewidth=1)
     ax.set_ylim(0.4, 1.0)
-    ax.set_ylabel("test accuracy (mean of REAL and FAKE)")
+    ax.set_ylabel("balanced test accuracy")
     ax.set_title("REAL/FAKE test accuracy per CIFAR class")
     ax.legend(loc="lower right")
     plt.tight_layout()
     plt.savefig(path, dpi=120)
     plt.show()
     plt.close()
-
-
-# main
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--n-per-group", type=int, default=5000)
-    ap.add_argument("--epochs", type=int, default=20)
-    ap.add_argument("--quick", action="store_true", help="tiny smoke test")
-    args = ap.parse_args()
-    if args.quick:
-        args.n_per_group, args.epochs = 50, 2
-
-    OUTPUT_PATH.mkdir(exist_ok=True)
-    tag = "" if not args.quick else "_quick"
-    t0 = time.perf_counter()
-    data = load_data(args.n_per_group)
-    n_train = len(data["fit"][1]) + len(data["val"][1])
-    print(f"device {DEVICE}; fit {len(data['fit'][1])}, val {len(data['val'][1])}, "
-          f"test {len(data['test'][1])} images ({time.perf_counter() - t0:.0f} s to load)")
-
-    t0 = time.perf_counter()
-    model, history = train(data, epochs=args.epochs)
-    metrics, score, per_class = evaluate(model, data, n_train)
-    metrics["train_seconds"] = round(time.perf_counter() - t0, 1)
-    print(pd.Series(metrics).to_string(), "\n")
-    print(per_class.round(3))
-    if not args.quick:
-        torch.save(model.state_dict(), MODEL_PATH)
-
-    results = pd.DataFrame([metrics])
-    lsh_metrics = OUTPUT_PATH / "lsh_train_test_metrics.csv"
-    if lsh_metrics.exists():
-        results = pd.concat([pd.read_csv(lsh_metrics), results], ignore_index=True)
-    results.to_csv(OUTPUT_PATH / f"cnn_test_metrics{tag}.csv", index=False)
-    history.to_csv(OUTPUT_PATH / f"cnn_history{tag}.csv", index=False)
-    per_class.to_csv(OUTPUT_PATH / f"cnn_per_class{tag}.csv")
-    pd.DataFrame(dict(path=[p.name for p in data["test_paths"]], y=data["test"][1].numpy(),
-                      score=score)).to_csv(OUTPUT_PATH / f"cnn_test_scores{tag}.csv", index=False)
-    plot_per_class(per_class, lsh_accuracy_per_class(), OUTPUT_PATH / f"cnn_per_class{tag}.png")
-
-
-if __name__ == "__main__":
-    main()
