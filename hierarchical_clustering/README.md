@@ -8,7 +8,7 @@ Both runs use the same 20,000 training images, balanced between REAL and FAKE, a
 Open `hierarchical_clustering.ipynb` in VS Code, select your Python environment and run all cells. Install dependencies from the repository root:
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r hierarchical_clustering/requirements.txt
 ```
 
 All implementation code is included in the notebook.
