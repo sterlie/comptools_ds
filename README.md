@@ -36,4 +36,4 @@ Open a notebook in VS Code or Jupyter, select your Python environment and run al
 - **[cnn/](cnn/)**: [cnn.ipynb](cnn/cnn.ipynb) trains (or loads a saved) small CNN, reports test metrics and produces the Grad-CAM example, mean and per-class figures.
 - **[hierarchical_clustering/](hierarchical_clustering/)**: [hierarchical_clustering.ipynb](hierarchical_clustering/hierarchical_clustering.ipynb) compares the initial and tuned clustering detectors on ResNet-18 features. See its [README](hierarchical_clustering/README.md) for details and saved outputs.
 - **[dbscan/](dbscan/)**: [dbscan.ipynb](dbscan/dbscan.ipynb) runs DBSCAN and produces the k-distance and UMAP plots in `dbscan/results/`.
-- **k-means**: [kmeans_clustering.ipynb](kmeans_clustering.ipynb).
+- **K-means:** [kmeans_clustering.ipynb](kmeans_clustering.ipynb) runs K-means (K=2) using raw and mean-centered RGB pixels. It uses 20,000 training and 4,000 test images (seed 42), evaluates accuracy, ARI and NMI, and generates PCA visualizations. Before running, update `data_dir` to the local CIFAKE dataset location and change the figure output path if needed.
