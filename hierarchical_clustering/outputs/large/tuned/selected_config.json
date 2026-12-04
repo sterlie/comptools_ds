@@ -1,0 +1,10 @@
+{
+  "representation": "resnet",
+  "linkage": "ward",
+  "clusters": 64,
+  "mean_validation_auc": 0.8158257189381399,
+  "fold_auc_std": 0.0027452396356017544,
+  "fold_1_auc": 0.8119435518836826,
+  "fold_2_auc": 0.8177998963663613,
+  "fold_3_auc": 0.8177337085643759
+}
