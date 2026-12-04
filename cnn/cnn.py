@@ -15,7 +15,7 @@ from sklearn.metrics import (accuracy_score, balanced_accuracy_score, precision_
                              recall_score, f1_score, roc_auc_score)
 
 ROOT = Path(__file__).resolve().parent      
-DATA_PATH = ROOT / "data" / "CIFAKE"
+DATA_PATH = ROOT.parent / "data" / "CIFAKE"
 OUTPUT_PATH = ROOT / "results"
 MODEL_PATH = OUTPUT_PATH / "cnn_rgb.pt"
 LABELS = ("REAL", "FAKE")

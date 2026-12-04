@@ -31,7 +31,7 @@ def jaccard_matrix(feats):
 
 
 if __name__ == "__main__":
-    folder = Path(sys.argv[1] if len(sys.argv) > 1 else "data/CIFAKE/test/REAL")
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else "../data/CIFAKE/test/REAL")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 10
     paths = sorted(folder.glob("*.jpg"))[:n]
     sim = jaccard_matrix([binary_features(p) for p in paths])
